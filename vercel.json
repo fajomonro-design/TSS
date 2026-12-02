@@ -1,1 +1,10 @@
-{"framework":"express"}
+{
+  "framework": null,
+  "outputDirectory": "public",
+  "functions": { "api/index.php": { "runtime": "vercel-php@0.9.0" } },
+  "rewrites": [
+    { "source": "/", "destination": "/api/index.php?page_club=index" },
+    { "source": "/:page(index|actualites|tournois|admin|compte|espace-membre).php", "destination": "/api/index.php?page_club=:page" },
+    { "source": "/:page(actualites|tournois|admin|calendrier|connexion|inscription|rejoindre)", "destination": "/api/index.php?page_club=:page" }
+  ]
+}
