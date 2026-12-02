@@ -1,0 +1,26 @@
+[
+  {
+    "titre": "Arbitrage électronique : contestation ou décision automatique ?",
+    "categorie": "Veille technologique",
+    "date_publication": "2026-11-28",
+    "contenu": "## Le changement observé\nLe règlement 2026 du World Tennis Tour formalise deux modes. En mode Review, les annonces sont faites par les personnes prévues par le protocole et peuvent être contestées selon des règles définies. En mode Live, le système annonce les balles fautes automatiquement et le protocole de ce circuit ne prévoit pas de contestation par les joueurs.\n\n## Ce que cela change\nLe choix du mode modifie le rôle des officiels et la façon de gérer un point litigieux. L’installation doit être évaluée aussi sur l’organisation qu’elle impose, notamment la façon de reprendre le jeu si le système devient indisponible.\n\n## Application en club\nAvant tout essai, préciser le rôle du dispositif dans le règlement d’une épreuve. Pour un tournoi interne, mesurer les interruptions et prévoir qui prend la décision quand une caméra est masquée ou que le système perd son signal.\n\n## À surveiller\nLes essais documentés sur différentes surfaces, le personnel nécessaire à l’installation et le coût total par terrain.",
+    "image_url": "images/arbitrage.webp",
+    "source_url": "https://www.world.tennis/media/15544/2026-wtt-regulations.pdf"
+  },
+  {
+    "titre": "Outils d’analyse en match : ce que fixe l’ITF en 2026",
+    "categorie": "Veille technologique",
+    "date_publication": "2026-11-29",
+    "contenu": "## Le changement observé\nLa procédure ITF révisée en janvier 2026 encadre les outils d’analyse de la performance, des capteurs embarqués aux systèmes de vidéo. Elle distingue la collecte pendant le match de l’accès aux données par le joueur. Cet accès dépend du règlement de l’épreuve et des moments où le coaching est autorisé. Il est exclu pendant le jeu d’un point.\n\n## Ce que cela change\nUn outil capable de filmer et d’afficher des statistiques doit aussi permettre de contrôler quand celles-ci sont accessibles. L’ITF précise que son approbation porte sur la conformité aux règles. Pour apprécier la qualité d’une mesure, il faut une évaluation distincte.\n\n## Application en club\nAvant d’utiliser un outil en compétition, vérifier le produit ou la version approuvée et demander au juge-arbitre quelles fonctions sont autorisées. Pour comparer des séances, garder la même méthode de captation et recouper les chiffres avec les images.\n\n## À surveiller\nLes mises à jour des versions approuvées et les conditions d’accès aux données propres à chaque épreuve.",
+    "image_url": "images/outils-analyse.webp",
+    "source_url": "https://www.world.tennis/media/15641/2026-itf-pat-approval-procedures.pdf"
+  },
+  {
+    "titre": "L’analyse vidéo s’étend au World Tennis Tour",
+    "categorie": "Veille technologique",
+    "date_publication": "2026-11-30",
+    "contenu": "## Le changement observé\nLe 2 octobre 2026, World Tennis annonce le lancement de World Tennis Performance avec TennisViz. L’organisme indique que la plateforme est accessible à environ 11 000 joueurs actifs du circuit. Elle réunit des données de match et des vidéos, avec des filtres pour retrouver des points et créer des listes d’extraits à commenter ou à partager avec son entraîneur.\n\n## Ce que cela change\nUn joueur peut isoler ses retours sur les points importants et comparer les situations au lieu de parcourir tout le match. L’intérêt du lancement tient à l’accès proposé à une population plus large du circuit. Le nombre annoncé mesure la population éligible, tandis que l’adoption réelle se mesure par l’usage.\n\n## Application en club\nPour évaluer l’intérêt avant d’investir, un entraîneur pourrait sélectionner dix retours filmés avec l’accord des joueurs et tester une seule consigne sur la séance suivante. Le temps nécessaire pour trouver les bons extraits compte autant que le nombre de statistiques disponibles.\n\n## À surveiller\nLa couverture réelle des matchs et les possibilités de retrouver ou d’exporter ses vidéos sur la durée.",
+    "image_url": "images/analyse-video.webp",
+    "source_url": "https://www.world.tennis/en/news-and-media/articles/world-tennis-unlocks-match-insights-for-thousands-of-players/"
+  }
+]

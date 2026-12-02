@@ -1,31 +1,47 @@
-# Tennis Club de Saint-Soupplets — PHP et MariaDB
+# Tennis Club de Saint-Soupplets
 
-## Installer sur alwaysdata
+Site Node.js 24 et Express pour Vercel, avec une base PostgreSQL externe. Les pages sont rendues côté serveur. Les images et la feuille de style sont dans `public/`.
 
-1. Dans **Bases de données → MySQL**, crée une base et un utilisateur avec accès à cette base. Ouvre phpMyAdmin, sélectionne la base, puis importe `schema.sql`.
-2. Pour une installation de test vierge, importe aussi `veille.sql` **une seule fois**. Ce fichier ajoute les trois articles et leurs liens sources. Pour reprendre l’ancienne base complète, passe directement à la section Migration.
-3. Copie `config.exemple.php` vers `config.local.php`. Renseigne le serveur, le nom de la base, l’utilisateur et son mot de passe MySQL. Le lien du service de réservation est facultatif. Envoie le dossier en SFTP dans `www/tennis/`.
-4. Dans **Web → Sites**, choisis le type PHP (8.2 ou ultérieur), avec l’extension `pdo_mysql`, et définis **`www/tennis/public`** comme racine du site. Les scripts de maintenance, les fichiers SQL et la configuration restent au-dessus de cette racine.
-5. Ouvre ton adresse alwaysdata.net en HTTPS. Fais les premiers tests avec des données fictives.
+## Déployer sur Vercel
 
-## Créer le premier administrateur
+1. Sur la branche reliée à ton projet Vercel, place le contenu de cette archive à la racine du dépôt. Remplace les anciens fichiers du site et l’ancienne configuration de déploiement. Conserve le dossier `.git` de ton dépôt. Vérifie que le répertoire racine de Vercel contient bien `package.json`, `app.js` et `vercel.json`.
+2. Connecte une base PostgreSQL, par exemple Neon depuis le Marketplace de Vercel. Dans **Settings → Environment Variables**, vérifie que **`DATABASE_URL`** existe pour l’environnement **Production**. Si ton intégration lui a donné un autre nom, crée cette variable avec la chaîne de connexion PostgreSQL fournie par le service. Conserve les paramètres TLS présents dans l’URL. Tu peux aussi définir **`LIEN_RESERVATION`** avec l’adresse HTTPS de ton service de réservation externe.
+3. Sur ton PC, ouvre un terminal dans le projet et lance `npm ci`. Copie `.env.example` en `.env` et renseigne `DATABASE_URL` avec la même URL. Ce fichier est ignoré par Git. Une base de prévisualisation distincte évite que tes tests modifient les données de production.
+4. Si tu pars de zéro, crée les tables et ajoute les articles fournis avec :
 
-Inscris ton compte depuis le site avec un mot de passe personnel. Depuis le terminal SSH de l’hébergement, remplace l’adresse d’exemple par celle du compte créé.
+   ```bash
+   node --env-file=.env maintenance.js init
+   ```
 
-```bash
-cd ~/www/tennis
-php make_admin.php admin@example.com
-```
+   Pour reprendre une base SQLite existante, suis la section « Reprendre les données SQLite » avant de créer le moindre compte.
+5. Envoie tes changements sur la branche de production depuis VS Code ou Git. Une fois le déploiement terminé, teste les pages avec la protection Vercel encore active. Retire cette protection uniquement quand tu souhaites ouvrir le site au public.
 
-Déconnecte-toi puis reconnecte-toi pour ouvrir le back-office.
+## Donner le rôle administrateur
 
-## Migration de l’ancienne base SQLite
-
-Utilise une base MariaDB nouvellement créée, initialise-la avec `schema.sql` seulement et effectue la migration avant d’ouvrir le site aux visiteurs. Fais une sauvegarde de la base SQLite après avoir arrêté les écritures sur l’ancien site. Place la sauvegarde hors de la racine publique. PHP en ligne de commande doit charger les extensions `pdo_mysql` et `pdo_sqlite`.
+Inscris ton propre compte depuis le site, puis lance cette commande avec son adresse et avec la connexion de la bonne base :
 
 ```bash
-cd ~/www/tennis
-php migrer-sqlite.php ~/club_tennis.sqlite
+node --env-file=.env maintenance.js admin ton-email@example.com
 ```
 
-Le script est prévu pour le schéma du fichier SQLite fourni. Il conserve les identifiants, les mots de passe hachés, les rôles et les données du club. Il refuse une base cible déjà remplie et annule l’import si une insertion échoue. Vérifie les rôles et les comptes de démonstration avant l’ouverture aux adhérents.
+Le lien **Back-office** apparaît après rechargement. Pour vérifier le parcours, publie une actualité, crée un tournoi et vérifie qu’il apparaît sur l’accueil dans **À ne pas manquer**. Avec un autre compte, inscris-toi au tournoi et utilise l’espace **Mes tournois**. Le back-office génère le premier tour. Les tours suivants peuvent être ajoutés manuellement à partir des résultats.
+
+## Reprendre les données SQLite
+
+Avec une base PostgreSQL vide et une copie du fichier SQLite d’origine conservée sur ton PC :
+
+```bash
+node --env-file=.env maintenance.js init --sans-veille
+node --env-file=.env maintenance.js import "C:/chemin/club_tennis.sqlite"
+```
+
+L’import cible le schéma SQLite de la dernière version fournie. Il reprend les comptes, rôles, mots de passe hachés avec bcrypt, articles, tournois, inscriptions, matchs et réservations. Il normalise les adresses email en minuscules. Si deux anciens comptes ne diffèrent que par la casse de leur adresse, l’import s’annule et il faut résoudre le doublon dans une copie de la base source. La cible doit rester vide jusqu’à l’import. Vérifie les comptes de démonstration et les rôles avant l’ouverture publique.
+
+## Tester en local
+
+```bash
+npm ci
+node --env-file=.env app.js
+```
+
+Ouvre http://localhost:3000.

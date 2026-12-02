@@ -1,5 +1,5 @@
-/config.local.php
-*.sqlite
-*.sqlite3
-*.sqlite-wal
-*.sqlite-shm
+node_modules/
+.env*
+!.env.example
+.vercel/
+*.sqlite*
