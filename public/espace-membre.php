@@ -244,10 +244,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reserver'])) {
         $stmt = $pdo->prepare("
             INSERT INTO reservations (adherent_id, court_id, date_resa, heure_debut, heure_fin)
             VALUES (?, ?, ?, ?, ?)
-            ON CONFLICT(court_id, date_resa, heure_debut) DO NOTHING
         ");
-        $stmt->execute([$_SESSION['user_id'], $court, $date, $heure, $creneau->modify('+1 hour')->format('H:i')]);
-        $message = $stmt->rowCount() ? 'Réservation confirmée.' : 'Ce créneau est déjà réservé.';
+        $reserve = executerInsertionUnique($stmt, [$_SESSION['user_id'], $court, $date, $heure, $creneau->modify('+1 hour')->format('H:i')]);
+        $message = $reserve ? 'Réservation confirmée.' : 'Ce créneau est déjà réservé.';
     }
 }
 

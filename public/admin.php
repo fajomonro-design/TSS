@@ -336,9 +336,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['modifier_role'])) {
         $erreurAdmin = 'Le changement de rôle est invalide.';
     } else {
         // Vérifier le rôle de l’auteur dans la même opération que la modification.
-        $stmt = $pdo->prepare("UPDATE adherents SET role = :role
-            WHERE id = :cible AND id <> :auteur
-            AND EXISTS (SELECT 1 FROM adherents WHERE id = :auteur AND role = 'Admin')");
+        $stmt = $pdo->prepare("UPDATE adherents AS cible
+            JOIN adherents AS auteur ON auteur.id = :auteur AND auteur.role = 'Admin'
+            SET cible.role = :role
+            WHERE cible.id = :cible AND cible.id <> auteur.id");
         $stmt->execute(['role' => $nouveauRole, 'cible' => $idCible, 'auteur' => $idAdmin]);
         $_SESSION['message_admin'] = $stmt->rowCount() ? 'Droits du compte mis à jour.' : 'Compte inaccessible.';
         header('Location: admin.php#gestion-acces', true, 303);

@@ -1,18 +1,41 @@
 <?php
 date_default_timezone_set('Europe/Paris');
 
+$configFile = dirname(__DIR__) . '/config.local.php';
+if (!is_file($configFile)) {
+    http_response_code(503);
+    exit('Configuration de la base de données manquante.');
+}
+$config = require $configFile;
+define('LIEN_RESERVATION', $config['lien_reservation'] ?? '');
+
 try {
-    $pdo = new PDO('sqlite:' . dirname(__DIR__) . '/data/club_tennis.sqlite', null, null, [
+    $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
+        $config['host'], $config['port'], $config['database']);
+    $pdo = new PDO($dsn, $config['user'], $config['password'], [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_TIMEOUT => 5,
+        PDO::ATTR_EMULATE_PREPARES => false,
     ]);
-    $pdo->exec('PRAGMA foreign_keys = ON');
 } catch (PDOException $e) {
     error_log($e->getMessage());
     http_response_code(500);
     exit('La base de données est indisponible.');
 }
+
+function executerInsertionUnique(PDOStatement $stmt, array $valeurs): bool
+{
+    try {
+        $stmt->execute($valeurs);
+        return $stmt->rowCount() > 0;
+    } catch (PDOException $e) {
+        if ((int) ($e->errorInfo[1] ?? 0) === 1062) {
+            return false;
+        }
+        throw $e;
+    }
+}
+
 function verifierCsrf(): void
 {
 $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
@@ -134,6 +157,3 @@ function afficherCartesActualites(array $actualites): void
 <?php endif; ?>
 <?php
 }
-
-// Collez ici le lien HTTPS de réservation.
-const LIEN_RESERVATION = '';

@@ -239,8 +239,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit();
 
         } catch (PDOException $e) {
-            // Code d'erreur SQLite pour une contrainte d'unicité (l'email existe déjà)
-            if ($e->getCode() == 23000) {
+            // Une adresse email identique existe déjà.
+            if ((int) ($e->errorInfo[1] ?? 0) === 1062) {
                 die("<div style='text-align:center; margin-top:50px; font-family:sans-serif;'>
                         <h3>Erreur</h3>
                         <p>Cette adresse email est déjà utilisée par un autre compte.</p>

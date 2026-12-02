@@ -100,10 +100,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inscription_tournoi']
         INSERT INTO inscriptions_tournoi (tournoi_id, adherent_id)
         SELECT id, ? FROM tournois WHERE id = ? AND statut = 'Inscriptions ouvertes'
           AND (fin_inscriptions IS NULL OR fin_inscriptions >= ?)
-        ON CONFLICT(tournoi_id, adherent_id) DO NOTHING
     ");
-    $stmt->execute([$_SESSION['user_id'], (int) ($_POST['tournoi_id'] ?? 0), date('Y-m-d')]);
-    $message = $stmt->rowCount() ? 'Inscription confirmée !' : 'Tournoi fermé, introuvable ou inscription déjà enregistrée.';
+    $inscrit = executerInsertionUnique($stmt, [$_SESSION['user_id'], (int) ($_POST['tournoi_id'] ?? 0), date('Y-m-d')]);
+    $message = $inscrit ? 'Inscription confirmée !' : 'Tournoi fermé, introuvable ou inscription déjà enregistrée.';
 }
 
 // --- RÉCUPÉRATION DES TOURNOIS ---
