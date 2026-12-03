@@ -47,7 +47,6 @@ afficherEntete($pdo);
     <section class="container section-club section-tournois">
         <div>
             <h2>Tournois du club</h2>
-            <p>Consultez les prochaines épreuves et inscrivez-vous depuis votre compte.</p>
         </div>
         <a class="btn-primary" href="tournois.php">Voir les tournois</a>
     </section>
