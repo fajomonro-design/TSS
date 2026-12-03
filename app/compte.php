@@ -78,7 +78,7 @@ afficherEntete($pdo);
             </div>
             <div class="form-group">
                 <label for="password">Mot de passe</label>
-                <input type="password" id="password" name="password" placeholder="Choisissez un mot de passe" required>
+                <input type="password" id="password" name="password" autocomplete="new-password" minlength="12" placeholder="12 caractères minimum" required>
             </div>
             <button type="submit" class="bouton-primaire plein-largeur">S'inscrire</button>
         </form>
@@ -158,9 +158,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute([$email]);
             $user = $stmt->fetch();
 
+            if ($user) {
+                $maintenant = time();
+                $limite = $pdo->prepare("UPDATE adherents
+                    SET essais_connexion = CASE WHEN fin_fenetre <= ? THEN 1 ELSE essais_connexion + 1 END,
+                        fin_fenetre = CASE WHEN fin_fenetre <= ? THEN ? ELSE fin_fenetre END
+                    WHERE id = ? AND (fin_fenetre <= ? OR essais_connexion < 12)");
+                $limite->execute([$maintenant, $maintenant, $maintenant + 300, $user['id'], $maintenant]);
+                if ($limite->rowCount() === 0) {
+                    http_response_code(429);
+                    header('Retry-After: 300');
+                    exit('Trop de tentatives. Réessayez dans cinq minutes.');
+                }
+            }
+
             // Si l'utilisateur existe ET que le mot de passe correspond
             if ($user && password_verify($password, $user['password'])) {
                 
+                $pdo->prepare('UPDATE adherents SET essais_connexion = 0, fin_fenetre = 0 WHERE id = ?')->execute([$user['id']]);
                 // Remplissage des variables de session
                 session_regenerate_id(true);
                 $_SESSION['user_id'] = (int) $user['id'];
@@ -215,6 +230,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim((string) filter_input(INPUT_POST, 'email', FILTER_UNSAFE_RAW));
     $password = (string) filter_input(INPUT_POST, 'password', FILTER_UNSAFE_RAW);
 
+    if (strlen($password) < 12 || strlen($password) > 72 || str_contains($password, "\0")) {
+        http_response_code(422);
+        exit('Choisissez un mot de passe de 12 à 72 octets. <a href="compte.php?vue=inscription">Retour à l’inscription</a>');
+    }
     // Vérification que tous les champs sont remplis
     if (!empty($prenom) && !empty($nom) && filter_var($email, FILTER_VALIDATE_EMAIL) && !empty($password)) {
         

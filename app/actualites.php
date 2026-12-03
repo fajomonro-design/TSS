@@ -16,6 +16,7 @@ afficherEntete($pdo);
         <article>
             <p class="meta-actualite"><span><?= htmlspecialchars($article['categorie']) ?></span>
                 <time datetime="<?= htmlspecialchars($article['date_publication']) ?>"><?= date('d/m/Y', strtotime($article['date_publication'])) ?></time></p>
+            <?php if (!empty($article['date_evenement'])): ?><p>Événement du <?= date('d/m/Y', strtotime($article['date_evenement'])) ?></p><?php endif; ?>
             <h1><?= htmlspecialchars($article['titre']) ?></h1>
                 <?php if (!empty($article['image_url'])): ?>
                     <img class="photo-actualite" src="<?= htmlspecialchars($article['image_url']) ?>" alt="" loading="lazy" decoding="async">
@@ -51,26 +52,17 @@ if (($_GET['vue'] ?? '') === 'article') {
 
 require_once __DIR__ . '/commun.php';
 $veille = ($_GET['rubrique'] ?? '') === 'veille';
-$sql = 'SELECT id, titre, categorie, date_publication, image_url FROM actualites';
-if ($veille) {
-    $sql .= " WHERE categorie = 'Veille technologique'";
-}
-$actualites = $pdo->query($sql . ' ORDER BY date_publication DESC, id DESC')->fetchAll();
 afficherEntete($pdo);
 ?>
 <main class="container section-club">
-    <h1><?= $veille ? 'Veille technologique du tennis' : 'Actualités du club' ?></h1>
-    <nav class="filtres-actualites" aria-label="Rubriques des actualités">
-        <a href="actualites.php" <?= !$veille ? 'aria-current="page"' : '' ?>>Toutes les actualités</a>
-        <a href="actualites.php?rubrique=veille" <?= $veille ? 'aria-current="page"' : '' ?>>Veille technologique</a>
-    </nav>
-    <?php if ($veille): ?>
-        <div class="encadre-veille">
-            <h2>Ce que nous suivons</h2>
-            <p>Comment les outils d’analyse et d’arbitrage passent-ils du tennis professionnel à la pratique en club ? La veille suit les annonces de World Tennis, les règlements de l’ITF et leurs documents d’homologation.</p>
-            <p>Chaque article relève le changement observé, ses limites et un point à vérifier ensuite. Dernière revue des sources le 30 novembre 2026.</p>
-        </div>
-    <?php endif; ?>
+<?php if ($veille): ?>
+    <h1>Veille tennis</h1>
+    <p>Les derniers titres de la rubrique tennis de L’Équipe. Chaque lien ouvre l’article chez l’éditeur.</p>
+    <?php require __DIR__ . '/veille.php'; ?>
+<?php else: ?>
+    <h1>Actualités du club</h1>
+    <?php $actualites = $pdo->query("SELECT id, titre, categorie, date_publication, image_url FROM actualites WHERE categorie <> 'Veille technologique' ORDER BY date_publication DESC, id DESC")->fetchAll(); ?>
     <?php afficherCartesActualites($actualites); ?>
+<?php endif; ?>
 </main>
 <?php afficherPied(); ?>

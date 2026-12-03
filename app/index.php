@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/commun.php';
-$actualites = $pdo->query('SELECT id, titre, categorie, date_publication, image_url FROM actualites ORDER BY date_publication DESC, id DESC LIMIT 3')->fetchAll();
+$actualites = $pdo->query("SELECT id, titre, categorie, date_publication, image_url FROM actualites WHERE categorie <> 'Veille technologique' ORDER BY date_publication DESC, id DESC LIMIT 3")->fetchAll();
 $stmtTournois = $pdo->prepare("SELECT id, nom, saison FROM tournois
     WHERE statut = 'Inscriptions ouvertes' AND (fin_inscriptions IS NULL OR fin_inscriptions >= ?)
     ORDER BY id DESC");
@@ -15,7 +15,7 @@ afficherEntete($pdo);
             <h1>Le tennis<br>près de chez vous.</h1>
             <p>Réservez votre court, retrouvez les tournois et suivez les évolutions du tennis.</p>
             <div class="actions-adhesion">
-                <a class="bouton-accent" href="espace-membre.php?vue=reservation">Réserver un court</a>
+                <?php if ($url = urlReservation()): ?><a class="bouton-accent" href="<?= htmlspecialchars($url) ?>">Réserver un court</a><?php endif; ?>
                 <a class="bouton-contour" href="<?= isset($_SESSION['user_id']) ? 'espace-membre.php' : 'compte.php?vue=rejoindre' ?>"><?= isset($_SESSION['user_id']) ? 'Mon profil' : 'Rejoindre le club' ?></a>
             </div>
         </div>

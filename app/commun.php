@@ -1,7 +1,23 @@
 <?php
 date_default_timezone_set('Europe/Paris');
 
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src 'self' https://cdnjs.cloudflare.com; img-src 'self' https: data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+ini_set('session.cookie_httponly', '1');
+ini_set('session.cookie_samesite', 'Lax');
+if (getenv('VERCEL') || ($_SERVER['HTTPS'] ?? '') === 'on') {
+    ini_set('session.cookie_secure', '1');
+}
 require_once __DIR__ . '/base.php';
+
+function urlReservation(): ?string
+{
+    $url = LIEN_RESERVATION;
+    return filter_var($url, FILTER_VALIDATE_URL) && parse_url($url, PHP_URL_SCHEME) === 'https'
+        && !parse_url($url, PHP_URL_USER) ? $url : null;
+}
+
 
 function executerInsertionUnique(PDOStatement $stmt, array $valeurs): bool
 {
@@ -55,8 +71,10 @@ $page = basename($_SERVER['SCRIPT_NAME'] ?? '');
     }
 $connecte = isset($_SESSION['user_id']);
 $navigation = ['index.php' => 'Accueil', 'actualites.php' => 'Actualités', 'tournois.php' => 'Tournois', 'tournois.php?vue=calendrier' => 'Calendrier'];
+$navigation['actualites.php?rubrique=veille'] = 'Veille tennis';
+if ($url = urlReservation()) { $navigation[$url] = 'Réserver'; }
 if ($connecte) {
-    $navigation += ['espace-membre.php?vue=reservation' => 'Réserver', 'espace-membre.php' => 'Mon profil', 'espace-membre.php?vue=mes-tournois' => 'Mes tournois'];
+    $navigation += [ 'espace-membre.php' => 'Mon profil', 'espace-membre.php?vue=mes-tournois' => 'Mes tournois'];
     if (($_SESSION['role'] ?? '') === 'Admin') {
         $navigation['admin.php'] = 'Back-office';
     }
@@ -106,7 +124,7 @@ function afficherPied(): void
 <footer class="pied-club">
     <div class="container barre-club">
         <strong>Tennis Club de Saint-Soupplets</strong>
-        <a href="actualites.php?rubrique=veille">Veille technologique</a>
+        <a href="actualites.php?rubrique=veille">Veille tennis</a>
     </div>
 </footer>
 </body>

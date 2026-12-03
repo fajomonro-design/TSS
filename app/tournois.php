@@ -5,8 +5,9 @@ require_once __DIR__ . '/commun.php';
 $stmt = $pdo->prepare("SELECT id, nom, date_tournoi AS jour, 'Tournoi' AS type FROM tournois WHERE date_tournoi >= ?
     UNION ALL SELECT id, nom, fin_inscriptions, 'Fin des inscriptions' FROM tournois
     WHERE fin_inscriptions >= ? AND statut = 'Inscriptions ouvertes'
+    UNION ALL SELECT id, titre, date_evenement, 'Événement' FROM actualites WHERE date_evenement >= ?
     ORDER BY jour, nom");
-$stmt->execute([date('Y-m-d'), date('Y-m-d')]);
+$stmt->execute([date('Y-m-d'), date('Y-m-d'), date('Y-m-d')]);
 $evenements = $stmt->fetchAll();
 afficherEntete($pdo);
 ?>
@@ -18,7 +19,7 @@ afficherEntete($pdo);
             <article class="carte-actualite">
                 <p class="meta-actualite"><span><?= htmlspecialchars($evenement['type']) ?></span>
                     <time datetime="<?= htmlspecialchars($evenement['jour']) ?>"><?= date('d/m/Y', strtotime($evenement['jour'])) ?></time></p>
-                <h3><a href="tournois.php#tournoi-<?= (int) $evenement['id'] ?>"><?= htmlspecialchars($evenement['nom']) ?></a></h3>
+                <h3><a href="<?= $evenement['type'] === 'Événement' ? 'actualites.php?vue=article&amp;id=' : 'tournois.php#tournoi-' ?><?= (int) $evenement['id'] ?>"><?= htmlspecialchars($evenement['nom']) ?></a></h3>
             </article>
         <?php endforeach; ?>
     </div>

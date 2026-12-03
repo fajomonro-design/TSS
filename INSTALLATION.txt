@@ -1,0 +1,21 @@
+Mise à jour du site PHP du Tennis Club de Saint-Soupplets
+
+1. Dans Neon, sélectionnez la branche de production du club. Ouvrez SQL Editor,
+   copiez tout le contenu de base/evenements.sql et cliquez sur Run.
+   La migration ajoute trois colonnes. Elle peut être relancée.
+2. Extrayez cette archive dans le dépôt du site qui contient déjà vercel.json.
+   Fusionnez app et base avec les dossiers existants. Conservez votre version
+   de app/base.php, les variables Neon et les autres fichiers de votre dépôt.
+3. Vérifiez les fichiers modifiés dans Git, publiez ce commit sur main,
+   puis attendez que Vercel affiche Ready.
+4. Dans Back-office, publiez une actualité avec une photo puis un événement
+   daté. Contrôlez l'article, la page Actualités et le calendrier.
+   Ouvrez Veille tennis. Les titres proviennent du flux de L’Équipe.
+   Le serveur requiert HTTPS sortant et SimpleXML. Le cache est local à chaque
+   instance pendant 15 minutes. Un lien vers l’éditeur reste disponible.
+5. Pour activer Réserver, ajoutez LIEN_RESERVATION dans Vercel > Environment
+   Variables > Production, avec l’adresse HTTPS du partenaire, puis redéployez.
+
+Pour une base SQLite locale existante, sauvegardez-la, puis ajoutez une seule
+fois les trois colonnes de la migration, en retirant IF NOT EXISTS de chaque
+ALTER TABLE. La base vitrine fournie dans cette mise à jour est déjà adaptée.

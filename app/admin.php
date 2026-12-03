@@ -352,16 +352,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['modifier_role'])) {
 
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publier_actualite'])) {
-    $titre = trim((string) filter_input(INPUT_POST, 'titre', FILTER_UNSAFE_RAW));
-    $contenu = trim((string) filter_input(INPUT_POST, 'contenu', FILTER_UNSAFE_RAW));
-
-    if ($titre === '' || $contenu === '') {
-        $erreurAdmin = 'Renseignez le titre et le contenu de l’actualité.';
-    } else {
-        $stmt = $pdo->prepare("INSERT INTO actualites (titre, categorie, date_publication, contenu)
-            VALUES (?, 'Vie du club', ?, ?)");
-        $stmt->execute([$titre, date('Y-m-d'), $contenu]);
-        $_SESSION['message_admin'] = 'Actualité publiée sur le site.';
+    $titre = trim((string) filter_input(INPUT_POST, 'titre'));
+    $contenu = trim((string) filter_input(INPUT_POST, 'contenu'));
+    $type = filter_input(INPUT_POST, 'categorie');
+    $jour = (string) filter_input(INPUT_POST, 'date_evenement');
+    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $jour);
+    $image = null;
+    $photo = $_FILES['photo'] ?? [];
+    if (!in_array($type, ['Vie du club', 'Événement'], true) || $titre === '' || strlen($titre) > 400
+        || $contenu === '' || strlen($contenu) > 30000) {
+        $erreurAdmin = 'Vérifiez le titre, le type et le contenu de la publication.';
+    } elseif ($type === 'Événement' && (!$date || $date->format('Y-m-d') !== $jour)) {
+        $erreurAdmin = 'Choisissez la date de l’événement.';
+    } elseif (($photo['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+        if ($photo['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($photo['tmp_name']) || filesize($photo['tmp_name']) > 512000) {
+            $erreurAdmin = 'Choisissez une image de 500 Ko maximum.';
+        } else {
+            $info = @getimagesize($photo['tmp_name']);
+            if (!$info || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)
+                || max($info[0], $info[1]) > 4096) {
+                $erreurAdmin = 'Utilisez une image JPEG, PNG ou WebP de 4096 pixels de côté maximum.';
+            } else {
+                $image = 'data:' . $info['mime'] . ';base64,' . base64_encode(file_get_contents($photo['tmp_name']));
+            }
+        }
+    }
+    if ($erreurAdmin === '') {
+        $stmt = $pdo->prepare('INSERT INTO actualites (titre, categorie, date_publication, contenu, image_url, date_evenement)
+            VALUES (?, ?, ?, ?, ?, ?)');
+        $stmt->execute([$titre, $type, date('Y-m-d'), $contenu, $image, $type === 'Événement' ? $jour : null]);
+        $_SESSION['message_admin'] = $type === 'Événement' ? 'Événement publié au calendrier.' : 'Actualité publiée.';
         header('Location: admin.php#publier-actualite', true, 303);
         exit;
     }
@@ -405,7 +425,7 @@ $tournois = $pdo->query("SELECT * FROM tournois ORDER BY id DESC")->fetchAll();
 
     <h1>Administration du club</h1>
     <nav class="admin-raccourcis" aria-label="Raccourcis du back-office">
-        <a href="#publier-actualite">Actualités</a>
+        <a href="#publier-actualite">Actualités et événements</a>
         <a href="#organisation-tournois">Tournois</a>
         <a href="#gestion-acces">Gestion des accès</a>
     </nav>
@@ -413,10 +433,16 @@ $tournois = $pdo->query("SELECT * FROM tournois ORDER BY id DESC")->fetchAll();
     <?php if ($erreurAdmin !== ''): ?><p role="alert"><?= htmlspecialchars($erreurAdmin) ?></p><?php endif; ?>
 
     <section class="carte-actualite panneau-edition" id="publier-actualite">
-        <h2>Publier une actualité</h2>
-        <form method="post" action="admin.php#publier-actualite">
+        <h2>Publier une actualité ou un événement</h2>
+        <form method="post" enctype="multipart/form-data" action="admin.php#publier-actualite">
             <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>">
             <div class="form-group">
+                <label for="categorie">Type de publication</label>
+                <select id="categorie" name="categorie"><option>Vie du club</option><option>Événement</option></select>
+                <label for="jour">Date de l’événement (pour un événement)</label>
+                <input type="date" name="date_evenement" id="jour">
+                <label for="photo">Photo facultative · JPEG, PNG ou WebP · 500 Ko maximum</label>
+                <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp">
                 <label for="titre-actualite">Titre</label>
                 <input id="titre-actualite" type="text" name="titre" required>
             </div>
@@ -424,7 +450,7 @@ $tournois = $pdo->query("SELECT * FROM tournois ORDER BY id DESC")->fetchAll();
                 <label for="contenu-actualite">Article</label>
                 <textarea id="contenu-actualite" name="contenu" rows="6" required></textarea>
             </div>
-            <button type="submit" name="publier_actualite" class="btn-primary">Publier l’actualité</button>
+            <button type="submit" name="publier_actualite" class="btn-primary">Publier</button>
         </form>
     </section>
 
@@ -509,7 +535,7 @@ $tournois = $pdo->query("SELECT * FROM tournois ORDER BY id DESC")->fetchAll();
 
     <!-- Bloc 3: Réservations récentes -->
     <div style="background: white; padding: 20px; border-radius: 8px; margin-top: 30px; border-top: 4px solid green;">
-        <h3><i class="fas fa-calendar-alt"></i> Dernières Réservations de Courts</h3>
+        <h3><i class="fas fa-calendar-alt"></i> Historique des réservations sur ce site</h3>
         <table style="width: 100%; margin-top: 15px; border-collapse: collapse;">
             <thead>
                 <tr style="border-bottom: 2px solid #ccc; text-align: left;">

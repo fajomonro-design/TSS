@@ -88,9 +88,13 @@ afficherEntete($pdo);
         <div style="flex: 2; min-width: min(400px, 100%); background: var(--blanc); padding: 30px; border-radius: 8px; box-shadow: 0 5px 20px rgba(0,0,0,0.05);">
             
             <h3 style="color: var(--couleur-vert-sombre); border-bottom: 2px solid var(--couleur-orange); padding-bottom: 10px; margin-bottom: 25px; margin-top: 0;">
-                <i class="fas fa-calendar-check"></i> Mes Réservations
+                <i class="fas fa-calendar-check"></i> Réservation des courts
             </h3>
             
+            <?php if ($url = urlReservation()): ?>
+                <p><a class="bouton-primaire" href="<?= htmlspecialchars($url) ?>">Réserver sur le site partenaire</a></p>
+            <?php else: ?><p>Le club communiquera bientôt le lien de réservation.</p><?php endif; ?>
+            <?php if ($reservations): ?><h4>Anciennes réservations sur ce site</h4><?php endif; ?>
             <?php if (count($reservations) > 0): ?>
                 <div class="table-responsive" style="box-shadow: none; border: 1px solid #edf2f7;">
                     <table class="grille-reservation" style="margin: 0;">
@@ -99,7 +103,6 @@ afficherEntete($pdo);
                                 <th style="background-color: transparent; color: var(--couleur-texte); text-align: left; padding: 15px;">Date</th>
                                 <th style="background-color: transparent; color: var(--couleur-texte); text-align: left; padding: 15px;">Heure</th>
                                 <th style="background-color: transparent; color: var(--couleur-texte); text-align: left; padding: 15px;">Terrain</th>
-                                <th style="background-color: transparent; color: var(--couleur-texte); text-align: center; padding: 15px;">Action</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -114,22 +117,11 @@ afficherEntete($pdo);
                                     <td style="text-align: left; padding: 15px; color: #555;">
                                         <?= $nomsCourts[$resa['court_id']] ?? 'Court Inconnu' ?>
                                     </td>
-                                    <td style="text-align: center; padding: 15px;">
-                                        <!-- Le bouton d'annulation -->
-                                        <a href="#" style="color: #e74c3c; text-decoration: none; font-size: 0.9rem; font-weight: bold; padding: 5px 10px; border: 1px solid #e74c3c; border-radius: 4px; transition: all 0.3s ease;">
-                                            Annuler
-                                        </a>
-                                    </td>
+
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
                     </table>
-                </div>
-            <?php else: ?>
-                <div style="text-align: center; padding: 60px 20px; background: var(--couleur-fond); border-radius: 8px; border: 1px dashed #cbd5e0;">
-                    <i class="far fa-calendar-times" style="font-size: 3.5rem; color: #a0aec0; margin-bottom: 20px;"></i>
-                    <p style="color: #4a5568; font-size: 1.1rem; margin-bottom: 20px;">Vous n'avez effectué aucune réservation pour le moment.</p>
-                    <a href="espace-membre.php?vue=reservation" class="bouton-primaire">Réserver mon premier court</a>
                 </div>
             <?php endif; ?>
 
@@ -210,90 +202,20 @@ afficherEntete($pdo);
 }
 function afficherReservation(PDO $pdo): void
 {
-$lienReservation = LIEN_RESERVATION;
-if (filter_var($lienReservation, FILTER_VALIDATE_URL) && parse_url($lienReservation, PHP_URL_SCHEME) === 'https') {
-    header('Location: ' . $lienReservation, true, 302);
-    exit;
-}
-
-session_start();
-require_once __DIR__ . '/commun.php';
-verifierCsrf();
-require_once __DIR__ . '/commun.php';
-
-// Sécurité : réservé aux membres connectés
-if (!isset($_SESSION['user_id'])) {
-    header('Location: compte.php');
-    exit();
-}
-
-$message = '';
-$horaires = ['09:00', '10:00', '11:00', '14:00', '15:00', '16:00', '17:00'];
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reserver'])) {
-    $court = $_POST['court_id'] ?? '';
-    $date = $_POST['date_resa'] ?? '';
-    $heure = $_POST['heure_debut'] ?? '';
-    $creneau = DateTimeImmutable::createFromFormat('!Y-m-d H:i', "$date $heure");
-
-    if (!in_array($court, ['1', '2'], true) || !in_array($heure, $horaires, true)
-        || !$creneau || $creneau->format('Y-m-d H:i') !== "$date $heure"
-        || $creneau <= new DateTimeImmutable()) {
-        $message = 'Choisissez un court et un créneau à venir.';
-    } else {
-        $stmt = $pdo->prepare("
-            INSERT INTO reservations (adherent_id, court_id, date_resa, heure_debut, heure_fin)
-            VALUES (?, ?, ?, ?, ?)
-        ");
-        $reserve = executerInsertionUnique($stmt, [$_SESSION['user_id'], $court, $date, $heure, $creneau->modify('+1 hour')->format('H:i')]);
-        $message = $reserve ? 'Réservation confirmée.' : 'Ce créneau est déjà réservé.';
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+        http_response_code(405);
+        header('Allow: GET');
+        return;
     }
+    if ($url = urlReservation()) {
+        header('Location: ' . $url, true, 302);
+        return;
+    }
+    afficherEntete($pdo);
+    echo '<main class="container section-club"><h1>Réserver un court</h1><p>Le club communiquera bientôt le lien de réservation.</p></main>';
+    afficherPied();
 }
 
-afficherEntete($pdo);
-?>
-
-<main class="container" style="padding: 40px 20px;">
-    <h2>Réserver un Court de Tennis</h2>
-    <?php if ($message): ?><p role="status"><?= htmlspecialchars($message) ?></p><?php endif; ?>
-
-    <form method="POST" action="espace-membre.php?vue=reservation" class="form-container" style="max-width: 600px; margin: 20px auto;">
-                    <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
-        <div class="form-group">
-            <label for="court_id">Choisir le Court :</label>
-            <select name="court_id" id="court_id" required>
-                <option value="1">Court 1 (Terre Battue - Extérieur)</option>
-                <option value="2">Court 2 (Resine - Couvert)</option>
-            </select>
-        </div>
-
-        <div class="form-group">
-            <label for="date_resa">Date :</label>
-            <input type="date" id="date_resa" name="date_resa" min="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d') ?>" required>
-        </div>
-
-        <div class="form-group">
-            <label for="heure_debut">Créneau Horaire :</label>
-            <select name="heure_debut" id="heure_debut" required>
-                <option value="09:00">09:00 - 10:00</option>
-                <option value="10:00">10:00 - 11:00</option>
-                <option value="11:00">11:00 - 12:00</option>
-                <option value="14:00">14:00 - 15:00</option>
-                <option value="15:00">15:00 - 16:00</option>
-                <option value="16:00">16:00 - 17:00</option>
-                <option value="17:00">17:00 - 18:00</option>
-            </select>
-        </div>
-
-        <button type="submit" name="reserver" class="btn btn-primary plein-largeur">Valider ma réservation</button>
-    </form>
-</main>
-
-<?php afficherPied(); ?>
-<?php
-}
-
-require_once __DIR__ . '/commun.php';
 match ($_GET['vue'] ?? '') {
     'mes-tournois' => afficherMesTournois($pdo),
     'reservation' => afficherReservation($pdo),
