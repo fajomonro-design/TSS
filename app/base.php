@@ -35,7 +35,17 @@ try {
         }
     }
 } catch (Throwable $e) {
-    error_log('Connexion base du club : ' . $e->getCode());
+   $message = strtolower($e->getMessage());
+$cause = match (true) {
+    str_contains($message, 'password authentication failed') => 'mot de passe refusé',
+    str_contains($message, 'endpoint id') => 'identifiant du point de connexion Neon',
+    str_contains($message, 'could not translate host name') => 'nom du serveur introuvable',
+    str_contains($message, 'timeout'), str_contains($message, 'timed out') => 'délai de connexion dépassé',
+    str_contains($message, 'ssl'), str_contains($message, 'tls') => 'connexion chiffrée',
+    str_contains($message, 'could not find driver') => 'pilote PHP manquant',
+    default => 'cause non identifiée',
+};
+error_log('Connexion base du club : ' . $e->getCode() . ' | ' . $cause);
     http_response_code(503);
     exit('Connexion à la base indisponible. Vérifiez la configuration du serveur.');
 }
