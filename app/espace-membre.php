@@ -92,7 +92,10 @@ afficherEntete($pdo);
             </h3>
             
             <?php if ($url = urlReservation()): ?>
-                <p><a class="bouton-primaire" href="<?= htmlspecialchars($url) ?>">Réserver sur le site partenaire</a></p>
+                <p><a class="bouton-primaire" href="<?= htmlspecialchars($url) ?>">Réserver un court</a></p>
+                <?php if ($url === 'https://tenup.fft.fr/club/57770080'): ?>
+                    <p>Sur la fiche Ten’Up de Saint-Soupplets, choisissez « Réserver un court ».</p>
+                <?php endif; ?>
             <?php else: ?><p>Le club communiquera bientôt le lien de réservation.</p><?php endif; ?>
             <?php if ($reservations): ?><h4>Anciennes réservations sur ce site</h4><?php endif; ?>
             <?php if (count($reservations) > 0): ?>
