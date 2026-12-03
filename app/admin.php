@@ -351,6 +351,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['modifier_role'])) {
 }
 
 
+$edition = $_GET['modifier'] ?? '';
+$fiche = [];
+if ($edition !== '') {
+    $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+    $tables = ['publication' => 'actualites', 'tournoi' => 'tournois'];
+    if (!is_string($edition) || !isset($tables[$edition]) || !$id) {
+        http_response_code(400);
+        exit('Fiche invalide.');
+    }
+    $stmt = $pdo->prepare('SELECT * FROM ' . $tables[$edition] . ' WHERE id = ?');
+    $stmt->execute([$id]);
+    $fiche = $stmt->fetch();
+    if (!$fiche) { http_response_code(404); exit('Cette fiche a déjà été supprimée.'); }
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['supprimer'])) {
+    $idCible = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+    $typeCible = $_POST['supprimer'];
+    if (!$idCible || !in_array($typeCible, ['publication','tournoi'], true)) {
+        http_response_code(400);
+        exit('Suppression invalide.');
+    }
+    $pdo->beginTransaction();
+    try {
+        if ($typeCible === 'tournoi') {
+            $pdo->prepare('DELETE FROM inscriptions_tournoi WHERE tournoi_id = ?')->execute([$idCible]);
+            $pdo->prepare('DELETE FROM matchs WHERE tournoi_id = ?')->execute([$idCible]);
+            $stmt = $pdo->prepare('DELETE FROM tournois WHERE id = ?');
+        } else {
+            $stmt = $pdo->prepare('DELETE FROM actualites WHERE id = ?');
+        }
+        $stmt->execute([$idCible]);
+        $pdo->commit();
+        $_SESSION['message_admin'] = 'Suppression effectuée.';
+        header('Location: admin.php#gestion-contenus', true, 303);
+        exit;
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        $erreurAdmin = 'Suppression interrompue. Rechargez la liste puis réessayez.';
+    }
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publier_actualite'])) {
     $titre = trim((string) filter_input(INPUT_POST, 'titre'));
     $contenu = trim((string) filter_input(INPUT_POST, 'contenu'));
@@ -359,7 +400,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publier_actualite']))
     $date = DateTimeImmutable::createFromFormat('!Y-m-d', $jour);
     $image = null;
     $photo = $_FILES['photo'] ?? [];
-    if (!in_array($type, ['Vie du club', 'Événement'], true) || $titre === '' || strlen($titre) > 400
+    if (!in_array($type, ['Vie du club', 'Événement', $fiche['categorie'] ?? 'Vie du club'], true) || $titre === '' || strlen($titre) > 400
         || $contenu === '' || strlen($contenu) > 30000) {
         $erreurAdmin = 'Vérifiez le titre, le type et le contenu de la publication.';
     } elseif ($type === 'Événement' && (!$date || $date->format('Y-m-d') !== $jour)) {
@@ -378,6 +419,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publier_actualite']))
         }
     }
     if ($erreurAdmin === '') {
+        if ($edition === 'publication') {
+            $stmt = $pdo->prepare('UPDATE actualites SET titre = ?, contenu = ?, categorie = ?, date_evenement = ?,
+                image_url = COALESCE(?, image_url) WHERE id = ?');
+            $stmt->execute([$titre, $contenu, $type, $type === 'Événement' ? $jour : null, $image, $id]);
+            $_SESSION['message_admin'] = 'Publication modifiée.';
+            header('Location: admin.php#gestion-contenus', true, 303);
+            exit;
+        }
         $stmt = $pdo->prepare('INSERT INTO actualites (titre, categorie, date_publication, contenu, image_url, date_evenement)
             VALUES (?, ?, ?, ?, ?, ?)');
         $stmt->execute([$titre, $type, date('Y-m-d'), $contenu, $image, $type === 'Événement' ? $jour : null]);
@@ -401,10 +450,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['creer_tournoi'])) {
     if ($nom === '' || $saison === '') {
         $erreurAdmin = 'Renseignez le nom et la saison du tournoi.';
     } elseif (($dateTournoi !== '' && !$dateValide($dateTournoi))
-        || ($finInscriptions !== '' && (!$dateValide($finInscriptions) || $finInscriptions < date('Y-m-d')))
+        || ($finInscriptions !== '' && (!$dateValide($finInscriptions) || ($edition !== 'tournoi' && $finInscriptions < date('Y-m-d'))))
         || ($finInscriptions !== '' && $dateTournoi !== '' && $finInscriptions > $dateTournoi)) {
         $erreurAdmin = 'Vérifiez les dates du tournoi et la date limite d’inscription.';
     } else {
+        if ($edition === 'tournoi') {
+            $stmt = $pdo->prepare('UPDATE tournois SET nom = ?, saison = ?, date_tournoi = ?, fin_inscriptions = ? WHERE id = ?');
+            $stmt->execute([$nom, $saison, $dateTournoi ?: null, $finInscriptions ?: null, $id]);
+            $_SESSION['message_admin'] = 'Tournoi modifié.';
+            header('Location: admin.php#gestion-contenus', true, 303);
+            exit;
+        }
         $stmt = $pdo->prepare("INSERT INTO tournois (nom, saison, statut, date_tournoi, fin_inscriptions)
             VALUES (?, ?, 'Inscriptions ouvertes', ?, ?)" . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? ' RETURNING id' : ''));
         $stmt->execute([$nom, $saison, $dateTournoi ?: null, $finInscriptions ?: null]);
@@ -415,6 +471,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['creer_tournoi'])) {
     }
 }
 
+$publications = $pdo->query('SELECT id, titre AS nom, categorie AS statut FROM actualites ORDER BY date_publication DESC, id DESC')->fetchAll();
+$article = $edition === 'publication' ? $fiche : [];
+$tournoiEdite = $edition === 'tournoi' ? $fiche : [];
 // Récupération des données
 $adherents = $pdo->query("SELECT id, nom, prenom, email, role FROM adherents ORDER BY nom ASC")->fetchAll();
 $reservations = $pdo->query("SELECT r.*, a.nom, a.prenom FROM reservations r JOIN adherents a ON r.adherent_id = a.id ORDER BY date_resa DESC LIMIT 10")->fetchAll();
@@ -425,71 +484,97 @@ $tournois = $pdo->query("SELECT * FROM tournois ORDER BY id DESC")->fetchAll();
 
     <h1>Administration du club</h1>
     <nav class="admin-raccourcis" aria-label="Raccourcis du back-office">
-        <a href="#publier-actualite">Actualités et événements</a>
+        <a href="#gestion-contenus">Gérer les contenus</a>
+        <a href="#publier-actualite">Publication</a>
         <a href="#organisation-tournois">Tournois</a>
         <a href="#gestion-acces">Gestion des accès</a>
     </nav>
     <?php if ($messageAdmin !== ''): ?><p role="status"><?= htmlspecialchars($messageAdmin) ?></p><?php endif; ?>
     <?php if ($erreurAdmin !== ''): ?><p role="alert"><?= htmlspecialchars($erreurAdmin) ?></p><?php endif; ?>
 
+    <section id="gestion-contenus" class="gestion-contenus">
+        <?php foreach (['publication' => $publications, 'tournoi' => $tournois] as $genre => $lignes): ?>
+        <div class="panneau-liste">
+            <h2><?= $genre === 'publication' ? 'Actualités et événements' : 'Tournois' ?></h2>
+            <?php if (!$lignes): ?><p>Aucun contenu pour le moment.</p><?php endif; ?>
+            <ul><?php foreach ($lignes as $ligne): ?>
+                <li><strong><?= htmlspecialchars($ligne['nom']) ?></strong>
+                    <small><?= htmlspecialchars($ligne['statut'] ?? '') ?></small>
+                    <div class="outils-fiche">
+                        <a href="admin.php?modifier=<?= $genre ?>&amp;id=<?= (int)$ligne['id'] ?>#<?= $genre === 'tournoi' ? 'organisation-tournois' : 'publier-actualite' ?>">Modifier</a>
+                        <?php if ($genre === 'tournoi'): ?><a href="admin.php?vue=tournoi&amp;id=<?= (int)$ligne['id'] ?>">Gérer les matchs</a><?php endif; ?>
+                        <details><summary>Supprimer</summary>
+                            <form method="post" action="admin.php">
+                                <p>Supprimer définitivement « <?= htmlspecialchars($ligne['nom']) ?> »<?= $genre === 'tournoi' ? ', ses inscriptions et ses matchs' : '' ?> ?</p>
+                                <input type="hidden" name="id" value="<?= (int)$ligne['id'] ?>">
+                                <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>">
+                                <button name="supprimer" value="<?= $genre ?>">Confirmer la suppression</button>
+                            </form>
+                        </details>
+                    </div>
+                </li>
+            <?php endforeach; ?></ul>
+        </div>
+        <?php endforeach; ?>
+    </section>
     <section class="carte-actualite panneau-edition" id="publier-actualite">
-        <h2>Publier une actualité ou un événement</h2>
-        <form method="post" enctype="multipart/form-data" action="admin.php#publier-actualite">
+        <h2><?= $article ? 'Modifier la publication' : 'Publier une actualité ou un événement' ?></h2>
+        <form class="edition-publication" method="post" enctype="multipart/form-data" action="admin.php<?= $article ? '?modifier=publication&amp;id=' . (int)$article['id'] : '' ?>#publier-actualite">
             <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>">
             <div class="form-group">
                 <label for="categorie">Type de publication</label>
-                <select id="categorie" name="categorie"><option>Vie du club</option><option>Événement</option></select>
+                <select id="categorie" name="categorie"><?php foreach (array_unique(['Vie du club', 'Événement', $article['categorie'] ?? 'Vie du club']) as $categorie): ?><option <?= ($article['categorie'] ?? '') === $categorie ? 'selected' : '' ?>><?= htmlspecialchars($categorie) ?></option><?php endforeach; ?></select>
+            </div>
+            <div class="form-group">
                 <label for="jour">Date de l’événement (pour un événement)</label>
-                <input type="date" name="date_evenement" id="jour">
+                <input type="date" name="date_evenement" id="jour" value="<?= htmlspecialchars($article['date_evenement'] ?? '') ?>">
+            </div>
+            <div class="form-group">
                 <label for="photo">Photo facultative · JPEG, PNG ou WebP · 500 Ko maximum</label>
                 <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp">
+            </div>
+            <div class="form-group">
                 <label for="titre-actualite">Titre</label>
-                <input id="titre-actualite" type="text" name="titre" required>
+                <input id="titre-actualite" type="text" name="titre" value="<?= htmlspecialchars($article['titre'] ?? '') ?>" required>
             </div>
             <div class="form-group">
                 <label for="contenu-actualite">Article</label>
-                <textarea id="contenu-actualite" name="contenu" rows="6" required></textarea>
+                <textarea id="contenu-actualite" name="contenu" rows="6" required><?= htmlspecialchars($article['contenu'] ?? '') ?></textarea>
             </div>
-            <button type="submit" name="publier_actualite" class="btn-primary">Publier</button>
+            <button type="submit" name="publier_actualite" class="btn-primary"><?= $article ? 'Enregistrer les modifications' : 'Publier' ?></button>
+            <?php if ($article): ?><a href="admin.php#gestion-contenus">Annuler</a><?php endif; ?>
         </form>
     </section>
 
 
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 30px; margin-top: 30px;">
+    <div class="panneaux-admin">
         
         <!-- Bloc 1: Créer un Tournoi -->
         <div style="background: white; padding: 20px; border-radius: 8px; border-top: 4px solid var(--primary);">
-            <h3 id="organisation-tournois">Créer un tournoi</h3>
-            <form method="POST" action="admin.php" style="margin-top: 15px;">
+            <h3 id="organisation-tournois"><?= $tournoiEdite ? 'Modifier le tournoi' : 'Créer un tournoi' ?></h3>
+            <form method="POST" action="admin.php<?= $tournoiEdite ? '?modifier=tournoi&amp;id=' . (int)$tournoiEdite['id'] : '' ?>#organisation-tournois" style="margin-top: 15px;">
                     <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
                 <div class="form-group">
                     <label>Nom du Tournoi</label>
-                    <input type="text" name="nom_tournoi" placeholder="ex: Tournoi de Printemps" required>
+                    <input type="text" name="nom_tournoi" value="<?= htmlspecialchars($tournoiEdite['nom'] ?? '') ?>" placeholder="ex: Tournoi de Printemps" required>
                 </div>
                 <div class="form-group">
                     <label>Saison</label>
-                    <input type="text" name="saison" value="<?= date('Y') ?>" required>
+                    <input type="text" name="saison" value="<?= htmlspecialchars($tournoiEdite['saison'] ?? date('Y')) ?>" required>
                 </div>
                 <div class="form-group">
                     <label for="date-tournoi">Date du tournoi</label>
-                    <input type="date" id="date-tournoi" name="date_tournoi">
+                    <input type="date" id="date-tournoi" name="date_tournoi" value="<?= htmlspecialchars($tournoiEdite['date_tournoi'] ?? '') ?>">
                 </div>
                 <div class="form-group">
                     <label for="fin-inscriptions">Date limite d’inscription</label>
-                    <input type="date" id="fin-inscriptions" name="fin_inscriptions">
+                    <input type="date" id="fin-inscriptions" name="fin_inscriptions" value="<?= htmlspecialchars($tournoiEdite['fin_inscriptions'] ?? '') ?>">
                 </div>
-                <button type="submit" name="creer_tournoi" class="btn btn-primary plein-largeur">Créer le tournoi</button>
+                <button type="submit" name="creer_tournoi" class="btn btn-primary plein-largeur"><?= $tournoiEdite ? 'Enregistrer les modifications' : 'Créer le tournoi' ?></button>
+                <?php if ($tournoiEdite): ?><a href="admin.php#gestion-contenus">Annuler</a><?php endif; ?>
             </form>
 
-            <h4 style="margin-top: 20px;">Tournois Existants</h4>
-            <ul style="list-style: none; padding: 0;">
-    <?php foreach($tournois as $t): ?>
-        <li style="margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 5px;">
-            <span><strong><?= htmlspecialchars($t['nom']) ?></strong> (<?= htmlspecialchars($t['statut']) ?>)</span>
-            <a href="admin.php?vue=tournoi&id=<?= $t['id'] ?>" class="btn-primary" style="padding: 5px 10px; font-size: 0.8rem;">Gérer</a>
-        </li>
-    <?php endforeach; ?>
-</ul>
+
         </div>
 
         <!-- Bloc 2: Liste des Adhérents -->

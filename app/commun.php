@@ -138,7 +138,7 @@ function afficherCartesActualites(array $actualites): void
 <?php if (!$actualites): ?>
     <p>Aucun article publié pour le moment.</p>
 <?php else: ?>
-    <div class="cartes-actualites">
+    <div class="cartes-actualites publications-club">
         <?php foreach ($actualites as $actu): ?>
             <article class="carte-actualite">
                 <?php if (!empty($actu['image_url'])): ?>

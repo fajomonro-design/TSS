@@ -51,7 +51,7 @@ afficherEntete($pdo);
 
 <main class="container" style="padding: 60px 20px; min-height: 70vh;">
     
-    <div style="display: flex; gap: 30px; flex-wrap: wrap;">
+    <div style="display: flex; gap: 30px; flex-wrap: wrap; align-items: flex-start;">
         
         <!-- ==============================================
              COLONNE GAUCHE : Informations de l'utilisateur
@@ -164,7 +164,7 @@ $stmt->execute(['joueur' => $adherentId]);
 $matchsAdherent = $stmt->fetchAll();
 afficherEntete($pdo);
 ?>
-<main class="container section-club">
+<main class="container section-club mes-tournois">
     <h1>Mes tournois</h1>
     <section class="section-club">
         <h2>Mes inscriptions</h2>
