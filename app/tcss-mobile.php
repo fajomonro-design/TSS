@@ -13,7 +13,7 @@ function tssAppPanel(): void {
  $h=fn($s)=>htmlspecialchars((string)$s,ENT_QUOTES,'UTF-8');
  ?>
  <section class="container tss-app-panel" data-tss-app data-key="<?= $h($key) ?>" data-csrf="<?= $h($connected?$_SESSION['csrf']:'') ?>" data-admin="<?= $admin?'1':'0' ?>">
- <button type="button" class="btn-primary" data-install hidden>Installer TSS</button>
+ <button type="button" class="btn-primary" data-install hidden>Installer TCSS</button>
  <?php if($connected): ?><button type="button" class="btn-primary" data-enable hidden>Activer les notifications</button> <button type="button" data-disable hidden>Désactiver les notifications</button><small>Notifications de tournois et de vos matchs sur cet appareil. Sur un téléphone partagé, désactivez-les avant de vous déconnecter.</small><?php endif; ?>
  <p role="status" aria-live="polite"></p></section><script src="/tss-app.js" defer></script>
  <?php
