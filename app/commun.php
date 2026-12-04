@@ -77,7 +77,6 @@ $page = basename($_SERVER['SCRIPT_NAME'] ?? '');
     }
 $connecte = isset($_SESSION['user_id']);
 $navigation = ['index.php' => 'Accueil', 'actualites.php' => 'Actualités', 'tournois.php' => 'Tournois', 'tournois.php?vue=calendrier' => 'Calendrier'];
-$navigation['actualites.php?rubrique=veille'] = 'Veille tennis';
 if ($url = urlReservation()) { $navigation[$url] = 'Réserver'; }
 if ($connecte) {
     $navigation += [ 'espace-membre.php' => 'Mon profil', 'espace-membre.php?vue=mes-tournois' => 'Mes tournois'];
@@ -141,7 +140,6 @@ function afficherPied(): void
 <footer class="pied-club">
     <div class="container barre-club">
         <strong>Tennis Club de Saint-Soupplets</strong>
-        <a href="actualites.php?rubrique=veille">Veille tennis</a>
     </div>
 </footer>
 </body>
