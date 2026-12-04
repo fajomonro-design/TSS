@@ -91,7 +91,9 @@ $pageMenu = ['actualites.php?vue=article' => 'actualites.php', 'compte.php?vue=i
 ?>
 <!DOCTYPE html>
 <html lang="fr">
-
+<!-- Vercel Web Analytics -->
+<script src="/analytics.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
