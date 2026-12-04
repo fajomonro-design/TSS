@@ -129,13 +129,6 @@ $matchs = $stmtMatchs->fetchAll();
             <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: var(--shadow-sm); margin-bottom: 20px;">
                 <h3>1. Contrôle des Inscriptions</h3>
                 <p>Joueurs inscrits : <strong><?= count($inscrits) ?></strong></p>
-                <?php if (!$matchs && count($inscrits) >= 2 && $tournoi['statut'] !== 'Terminé'): ?>
-                    <form method="POST" action="admin.php?vue=tableau">
-                    <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
-                        <input type="hidden" name="tournoi_id" value="<?= $tournoi_id ?>">
-                        <button class="btn-primary" type="submit">Générer le premier tour</button>
-                    </form>
-                <?php endif; ?>
                 <?php if ($tournoi['statut'] === 'Inscriptions ouvertes'): ?>
                     <form method="POST">
                     <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
@@ -253,62 +246,6 @@ $matchs = $stmtMatchs->fetchAll();
 <?php
 }
 
-function genererTableau(PDO $pdo): void
-{
-require_once __DIR__ . '/commun.php';
-
-if (($_SESSION['role'] ?? '') !== 'Admin') {
-    http_response_code(403);
-    exit('Accès refusé.');
-}
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    exit;
-}
-
-$id = (int) ($_POST['tournoi_id'] ?? 0);
-$postgres = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
-$pdo->exec($postgres ? 'BEGIN' : 'BEGIN IMMEDIATE');
-try {
-    if ($postgres) {
-        $pdo->prepare('SELECT id FROM tournois WHERE id = ? FOR UPDATE')->execute([$id]);
-    }
-    $tournoi = $pdo->prepare("SELECT id FROM tournois WHERE id = ? AND statut <> 'Terminé'
-        AND NOT EXISTS (SELECT 1 FROM matchs WHERE tournoi_id = tournois.id)");
-    $tournoi->execute([$id]);
-    $eligible = $tournoi->fetchColumn();
-    $tournoi->closeCursor();
-
-    $liste = $pdo->prepare("SELECT a.id FROM adherents a
-        JOIN inscriptions_tournoi i ON i.adherent_id = a.id
-        WHERE i.tournoi_id = ? ORDER BY a.points DESC, a.id");
-    $liste->execute([$id]);
-    $joueurs = $liste->fetchAll(PDO::FETCH_COLUMN);
-    $nombre = count($joueurs);
-
-    if (!$eligible || $nombre < 2) {
-        $_SESSION['message_tableau'] = 'La génération exige au moins deux inscrits et un tableau vide.';
-    } else {
-        $tour = $nombre === 2 ? 'Finale' : '1er Tour';
-        $insertion = $pdo->prepare('INSERT INTO matchs (tournoi_id, tour, joueur1_id, joueur2_id, vainqueur_id) VALUES (?, ?, ?, ?, ?)');
-        for ($i = 0; $i < ($nombre / 2); $i++) {
-            $oppose = $nombre - 1 - $i;
-            $exempt = $oppose === $i;
-            $insertion->execute([$id, $tour, $joueurs[$i], $exempt ? null : $joueurs[$oppose], $exempt ? $joueurs[$i] : null]);
-        }
-        $pdo->prepare("UPDATE tournois SET statut = 'En cours' WHERE id = ?")->execute([$id]);
-        $_SESSION['message_tableau'] = 'Premier tour généré.';
-    }
-    $pdo->exec('COMMIT');
-} catch (Throwable $e) {
-    $pdo->exec('ROLLBACK');
-    error_log($e->getMessage());
-    $_SESSION['message_tableau'] = 'La génération du tableau a échoué.';
-}
-header('Location: admin.php?vue=tournoi&id=' . $id, true, 303);
-}
-
-
 session_start();
 require_once __DIR__ . '/commun.php';
 actualiserRole($pdo);
@@ -319,11 +256,20 @@ if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'Admin') {
 verifierCsrf();
 
 if (($_GET['vue'] ?? '') === 'tournoi') {
-    gererTournoi($pdo);
+    require_once __DIR__ . '/tableau-manuel.php';
+    $t = tourManuel($pdo, (int) ($_GET['id'] ?? 0));
+    if (!$t) { http_response_code(404); exit('Tournoi introuvable.'); }
+    $q = $pdo->prepare('SELECT COUNT(*) FROM matchs WHERE tournoi_id=?');
+    $q->execute([$t['id']]);
+    if (isset($t['tableau_manuel']) || !(int)$q->fetchColumn()) {
+        gererManuel($pdo,$t);
+    } else {
+        gererTournoi($pdo);
+    }
     return;
 }
 if (($_GET['vue'] ?? '') === 'tableau') {
-    genererTableau($pdo);
+    header('Location: admin.php?vue=tournoi&id=' . (int) ($_POST['tournoi_id'] ?? 0), true, 303);
     return;
 }
 
