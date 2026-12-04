@@ -26,6 +26,7 @@ if (isset($_POST['fermer_inscriptions'])) {
     $message = "<div style='color: green; margin-bottom: 15px;'>Les inscriptions sont fermées. Le tournoi est En cours !</div>";
 }
 
+
 if (isset($_POST['terminer_tournoi'])) {
     $stmt = $pdo->prepare("UPDATE tournois SET statut = 'Terminé'
         WHERE id = ? AND statut = 'En cours'
