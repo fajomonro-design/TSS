@@ -11,12 +11,18 @@ if (getenv('VERCEL') || ($_SERVER['HTTPS'] ?? '') === 'on') {
 }
 require_once __DIR__ . '/base.php';
 
+
 function urlReservation(): ?string
 {
-    $url = trim(LIEN_RESERVATION) ?: 'https://tenup.fft.fr/club/57770080';
-    return filter_var($url, FILTER_VALIDATE_URL) && parse_url($url, PHP_URL_SCHEME) === 'https'
-        && !parse_url($url, PHP_URL_USER) ? $url : null;
+    $url = trim(LIEN_RESERVATION)
+        ?: 'https://tenup.fft.fr/club/57770080/reservations';
+
+    return filter_var($url, FILTER_VALIDATE_URL)
+        && parse_url($url, PHP_URL_SCHEME) === 'https'
+        && !parse_url($url, PHP_URL_USER)
+        ? $url : null;
 }
+
 
 
 function executerInsertionUnique(PDOStatement $stmt, array $valeurs): bool
