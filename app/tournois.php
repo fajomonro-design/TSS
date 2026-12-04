@@ -32,6 +32,12 @@ function afficherResultats(PDO $pdo): void
 {
 require_once __DIR__ . '/commun.php';
 $idTournoi = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+require_once __DIR__ . '/tableau-manuel.php';
+$t = tourManuel($pdo, (int)$idTournoi);
+if (isset($t['tableau_manuel'])) {
+    afficherManuel($pdo,$t,false);
+    return;
+}
 $stmt = $pdo->prepare('SELECT nom FROM tournois WHERE id = ?');
 $stmt->execute([$idTournoi]);
 $nomTournoi = $stmt->fetchColumn();
@@ -97,10 +103,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inscription_tournoi']
         header('Location: compte.php');
         exit;
     }
+    $verrou = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? ' FOR UPDATE' : '';
     $stmt = $pdo->prepare("
         INSERT INTO inscriptions_tournoi (tournoi_id, adherent_id)
         SELECT id, ? FROM tournois WHERE id = ? AND statut = 'Inscriptions ouvertes'
-          AND (fin_inscriptions IS NULL OR fin_inscriptions >= ?)
+          AND (fin_inscriptions IS NULL OR fin_inscriptions >= ?) $verrou
     ");
     $inscrit = executerInsertionUnique($stmt, [$_SESSION['user_id'], (int) ($_POST['tournoi_id'] ?? 0), date('Y-m-d')]);
     $message = $inscrit ? 'Inscription confirmée !' : 'Tournoi fermé, introuvable ou inscription déjà enregistrée.';
