@@ -85,13 +85,22 @@ $pageMenu = ['actualites.php?vue=article' => 'actualites.php', 'compte.php?vue=i
 ?>
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+
     <title>Tennis Club de Saint-Soupplets</title>
+
     <link rel="stylesheet" href="style.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+    <!-- Application mobile PWA -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#174a32">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
 </head>
+
 <body>
 <header class="entete-club">
     <div class="container barre-club">
